@@ -1,19 +1,25 @@
-import { Controller, Get, Post } from '@nestjs/common';
-
+import { Body, Controller, Get, Post } from '@nestjs/common';
+import { Public } from '@nestjs/authentication';
+import { registerSchema, type RegisterInput } from '../validation/schemas';
 @Controller('auth')
 export class AuthController {
     @Get('login')
-    login(): string {
+    @Public()
+    login(): string
+    {
         return 'Login endpoint';
     }
 
     @Post('login-github')
-    loginGithub(): string {
-        return 'Login with GitHub endpoint';
+    @Public()
+    loginGithub(): string
+    {
+        return 'GitHub login successful  -- it will be handled later--';
     }
 
     @Post('register')
-    register(): string {
+    @Public()
+    register(@Body({ schema: registerSchema }) _input: RegisterInput): string {
         return 'Register endpoint';
     }
 
@@ -24,6 +30,7 @@ export class AuthController {
     }
 
     @Post('reset-password')
+    @Public()
     resetPassword(): string {
         return 'Reset password endpoint';
     }
