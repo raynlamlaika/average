@@ -18,6 +18,18 @@ src/generated/prisma/
 # TypeScript incremental build state
 *.tsbuildinfo
 
+# Local Prisma agent tooling installed in the Auth Service
+Back-End/Auth-Service/.agents/
+Back-End/Auth-Service/.claude/
+Back-End/Auth-Service/.windsurf/
+Back-End/Auth-Service/skills-lock.json
+
+# Private key and certificate files
+*.pem
+*.key
+*.p12
+*.pfx
+
 # Logs and operating system files
 *.log
 .DS_Store
