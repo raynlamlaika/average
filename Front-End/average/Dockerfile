@@ -20,5 +20,7 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 COPY . .
+COPY docker-dev.sh /usr/local/bin/average-frontend-dev
+RUN chmod +x /usr/local/bin/average-frontend-dev
 EXPOSE 5173
-CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
+CMD ["/usr/local/bin/average-frontend-dev"]

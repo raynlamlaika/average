@@ -22,3 +22,10 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# shadcn/ui configuration and generated component source belong in Git.
+!components.json
+!jsconfig.json
+!src/components/
+!src/components/ui/
+!src/lib/
