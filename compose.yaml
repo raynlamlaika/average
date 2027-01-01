@@ -27,12 +27,36 @@ services:
     environment:
       NODE_ENV: production
       PORT: 8001
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
       DATABASE_URL: postgresql://${POSTGRES_USER:-average}:${POSTGRES_PASSWORD:-average_dev_password}@database:5432/${POSTGRES_DB:-average}?schema=public
     depends_on:
       database:
         condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:8001/health').then((response) => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
     ports:
       - "8001:8001"
+
+  frontend:
+    build:
+      context: ./Front-End/average
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:8001}
+    restart: unless-stopped
+    depends_on:
+      auth-service:
+        condition: service_healthy
+    ports:
+      - "5173:80"
 
 volumes:
   average-postgres-data:

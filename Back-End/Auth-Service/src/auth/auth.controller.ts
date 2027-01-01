@@ -1,13 +1,21 @@
 import { Body, Controller, Get, Post } from '@nestjs/common';
 import { Public } from '@nestjs/authentication';
-import { registerSchema, type RegisterInput } from '../validation/schemas';
+import {
+    loginSchema,
+    refreshTokenSchema,
+    registerSchema,
+    type RefreshTokenInput,
+    type LoginInput,
+    type RegisterInput,
+} from '../validation/schemas';
+import { AuthService } from './auth.service';
 @Controller('auth')
 export class AuthController {
-    @Get('login')
+    constructor(private readonly authService: AuthService) {}
+    @Post('login')
     @Public()
-    login(): string
-    {
-        return 'Login endpoint';
+    login(@Body({ schema: loginSchema }) input: LoginInput) {
+        return this.authService.login(input);
     }
 
     @Post('login-github')
@@ -19,14 +27,15 @@ export class AuthController {
 
     @Post('register')
     @Public()
-    register(@Body({ schema: registerSchema }) _input: RegisterInput): string {
-        return 'Register endpoint';
+    register(@Body({ schema: registerSchema }) input: RegisterInput) {
+        return this.authService.register(input);
     }
 
 
     @Post('refresh-token')
-    refreshToken(): string {
-        return 'Refresh token endpoint';
+    @Public()
+    refreshToken(@Body({ schema: refreshTokenSchema }) input: RefreshTokenInput) {
+        return this.authService.refreshToken(input.refreshToken);
     }
 
     @Post('reset-password')
