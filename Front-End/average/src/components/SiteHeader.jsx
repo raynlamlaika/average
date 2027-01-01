@@ -14,7 +14,7 @@ function SiteHeader({ page }) {
         <a className={page === '/api' ? 'active' : ''} href="#/api">API</a>
       </nav>
       <div className="account-nav">
-        {session?.accessToken && session?.refreshToken ? (
+        {session?.accessToken ? (
           <button className="button button-small" type="button" onClick={() => void signOut()}>Log out</button>
         ) : (
           <><a className="login-link" href="#/login">Log in</a><a className="button button-small" href="#/register">Get started</a></>

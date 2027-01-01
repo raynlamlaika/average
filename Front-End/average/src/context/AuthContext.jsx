@@ -25,7 +25,7 @@ export function AuthProvider({ children }) {
   const [session, setSessionState] = useState(readStoredSession)
 
   const setSession = useCallback((nextSession) => {
-    if (!nextSession?.accessToken || !nextSession?.refreshToken) {
+    if (!nextSession?.accessToken) {
       localStorage.removeItem(STORAGE_KEY)
       localStorage.removeItem('accessToken')
       setSessionState(null)
@@ -40,11 +40,11 @@ export function AuthProvider({ children }) {
   const clearSession = useCallback(() => setSession(null), [setSession])
 
   const signOut = useCallback(async () => {
-    if (session?.accessToken && session?.refreshToken) {
+    if (session?.accessToken) {
       try {
         await callApi('/auth/logout', {
           method: 'POST',
-          body: { refreshToken: session.refreshToken },
+          ...(session.refreshToken ? { body: { refreshToken: session.refreshToken } } : {}),
           token: session.accessToken,
         })
       } catch (error) {
@@ -55,14 +55,14 @@ export function AuthProvider({ children }) {
   }, [session, clearSession])
 
   useEffect(() => {
-    if (!session?.refreshToken || !session?.accessToken) return undefined
+    if (!session?.accessToken) return undefined
 
     const refreshInMs = Math.max(0, getTokenExpiry(session.accessToken) - Date.now() - 60_000)
     const timer = window.setTimeout(async () => {
       try {
         const nextSession = await callApi('/auth/refresh-token', {
           method: 'POST',
-          body: { refreshToken: session.refreshToken },
+          ...(session.refreshToken ? { body: { refreshToken: session.refreshToken } } : {}),
         })
         setSession(nextSession)
       } catch {

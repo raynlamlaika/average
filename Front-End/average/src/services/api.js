@@ -16,6 +16,7 @@ export async function callApi(path, { method = 'GET', body, token } = {}) {
   const response = await fetch(`${API_URL}${path}`, {
     method,
     headers,
+    credentials: 'include',
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   })
   const text = await response.text()

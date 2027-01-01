@@ -28,6 +28,7 @@ services:
       NODE_ENV: production
       PORT: 8001
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set in the root .env file}
       DATABASE_URL: postgresql://${POSTGRES_USER:-average}:${POSTGRES_PASSWORD:-average_dev_password}@database:5432/${POSTGRES_DB:-average}?schema=public
     depends_on:
       database:

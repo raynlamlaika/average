@@ -24,7 +24,7 @@ function getCurrentPage() {
 function App() {
   const [page, setPage] = useState(getCurrentPage)
   const { session } = useAuth()
-  const hasSession = Boolean(session?.accessToken && session?.refreshToken)
+  const hasSession = Boolean(session?.accessToken)
   const requiresSession = page === '/dashboard' || page === '/api'
   const Page = requiresSession && !hasSession ? LoginPage : routes[page]
 

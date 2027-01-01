@@ -17,7 +17,7 @@ export const resetPasswordSchema = z.object({
 
 export const refreshTokenSchema = z.object({
   refreshToken: z.string().min(32),
-});
+}).strict().optional();
 
 export const logoutSchema = refreshTokenSchema;
 

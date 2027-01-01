@@ -12,7 +12,7 @@ const apiPresets = {
   github: { label: 'GitHub login placeholder', method: 'POST', path: '/auth/login-github', body: '' },
   refresh: {
     label: 'Refresh access token', method: 'POST', path: '/auth/refresh-token',
-    body: '{\n  "refreshToken": "paste-refresh-token-here"\n}',
+    body: '',
   },
   reset: {
     label: 'Reset password placeholder', method: 'POST', path: '/auth/reset-password',

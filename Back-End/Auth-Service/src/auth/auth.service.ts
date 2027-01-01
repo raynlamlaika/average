@@ -10,13 +10,15 @@ import {
   scrypt as scryptCallback,
   timingSafeEqual,
 } from 'node:crypto';
+import * as bcrypt from 'bcryptjs';
 import { promisify } from 'node:util';
 import { PrismaService } from '../prisma/prisma.service';
 import type { LoginInput, RegisterInput } from '../validation/schemas';
 
 const scrypt = promisify(scryptCallback);
-const ACCESS_TOKEN_TTL_SECONDS = 60 * 60;
-const REFRESH_TOKEN_TTL_DAYS = 30;
+const BCRYPT_COST = 12;
+const ACCESS_TOKEN_TTL_SECONDS = 10 * 60;
+const REFRESH_TOKEN_TTL_DAYS = 7;
 
 export type AuthUser = {
   id: string;
@@ -36,8 +38,7 @@ export class AuthService {
       throw new ConflictException('An account with this email already exists');
     }
 
-    const salt = randomBytes(16).toString('hex');
-    const derivedKey = (await scrypt(input.password, salt, 64)) as Buffer;
+    const passwordHash = await bcrypt.hash(input.password, BCRYPT_COST);
     const refreshToken = this.createRefreshToken();
     const { user, sessionId } = await this.prisma.$transaction(async (transaction) => {
       const createdUser = await transaction.user.create({
@@ -45,7 +46,7 @@ export class AuthService {
           email,
           displayName: input.name,
           role: 'USER',
-          passwordHash: `scrypt:${salt}:${derivedKey.toString('hex')}`,
+          passwordHash,
         },
         select: { id: true, email: true, displayName: true, role: true },
       });
@@ -70,18 +71,14 @@ export class AuthService {
     const user = await this.prisma.user.findUnique({
       where: { email: input.email.toLowerCase() },
     });
-    const [scheme, salt, storedKey] = user?.passwordHash?.split(':') ?? [];
-    if (!user || scheme !== 'scrypt' || !salt || !storedKey) {
+    if (!user?.passwordHash || !(await this.verifyPassword(input.password, user.passwordHash))) {
       throw new UnauthorizedException('Email or password is incorrect');
     }
-
-    const expectedKey = Buffer.from(storedKey, 'hex');
-    if (expectedKey.length !== 64) {
-      throw new UnauthorizedException('Email or password is incorrect');
-    }
-    const actualKey = (await scrypt(input.password, salt, expectedKey.length)) as Buffer;
-    if (!timingSafeEqual(expectedKey, actualKey)) {
-      throw new UnauthorizedException('Email or password is incorrect');
+    if (user.passwordHash.startsWith('scrypt:')) {
+      await this.prisma.user.update({
+        where: { id: user.id },
+        data: { passwordHash: await bcrypt.hash(input.password, BCRYPT_COST) },
+      });
     }
 
     const refreshToken = this.createRefreshToken();
@@ -215,6 +212,24 @@ export class AuthService {
 
   private createRefreshToken(): string {
     return randomBytes(48).toString('base64url');
+  }
+
+  private async verifyPassword(password: string, storedHash: string): Promise<boolean> {
+    if (storedHash.startsWith('$2')) {
+      try {
+        return await bcrypt.compare(password, storedHash);
+      } catch {
+        return false;
+      }
+    }
+
+    // Existing accounts were stored with scrypt; upgrade them to bcrypt on login.
+    const [scheme, salt, storedKey] = storedHash.split(':');
+    if (scheme !== 'scrypt' || !salt || !storedKey) return false;
+    const expectedKey = Buffer.from(storedKey, 'hex');
+    if (expectedKey.length !== 64) return false;
+    const actualKey = (await scrypt(password, salt, expectedKey.length)) as Buffer;
+    return timingSafeEqual(expectedKey, actualKey);
   }
 
   private hashRefreshToken(token: string): string {
