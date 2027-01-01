@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react'
 import SiteHeader from './components/SiteHeader'
 import SiteFooter from './components/SiteFooter'
 import ApiPage from './pages/ApiPage'
+import ProfilePage from './pages/ProfilePage'
 import DashboardPage from './pages/DashboardPage'
+import FriendsPage from './pages/FriendsPage'
 import HomePage from './pages/HomePage'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
@@ -13,7 +15,9 @@ const routes = {
   '/login': LoginPage,
   '/register': RegisterPage,
   '/dashboard': DashboardPage,
+  '/friends': FriendsPage,
   '/api': ApiPage,
+  '/profile': ProfilePage
 }
 
 function getCurrentPage() {
@@ -25,7 +29,7 @@ function App() {
   const [page, setPage] = useState(getCurrentPage)
   const { session } = useAuth()
   const hasSession = Boolean(session?.accessToken)
-  const requiresSession = page === '/dashboard' || page === '/api'
+  const requiresSession = ['/dashboard', '/friends', '/api', '/profile'].includes(page)
   const Page = requiresSession && !hasSession ? LoginPage : routes[page]
 
   useEffect(() => {

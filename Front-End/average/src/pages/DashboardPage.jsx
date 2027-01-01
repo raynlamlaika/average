@@ -9,7 +9,7 @@ function DashboardPage() {
       <div className="dashboard-grid">
         <article className="stat-card"><span>ACTIVITY SCORE</span><strong>—</strong><p>Log your first activity to get started.</p></article>
         <article className="stat-card"><span>THIS WEEK</span><strong>0 <small>activities</small></strong><p>Your weekly progress will appear here.</p></article>
-        <article className="stat-card friends-card"><span>FRIENDS</span><strong>Find your people</strong><p>Friend ratings will appear here.</p><a href="#/register">Set up your account →</a></article>
+        <article className="stat-card friends-card"><span>FRIENDS</span><strong>Find your people</strong><p>Friend ratings will appear here.</p><a href="#/friends">Open friends →</a></article>
       </div>
     </section>
   )
