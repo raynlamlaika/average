@@ -1,4 +1,8 @@
+import { useAuth } from '../context/AuthContext'
+
 function SiteHeader({ page }) {
+  const { session, signOut } = useAuth()
+
   return (
     <header className="topbar">
       <a className="brand" href="#/" aria-label="Average home">
@@ -10,8 +14,11 @@ function SiteHeader({ page }) {
         <a className={page === '/api' ? 'active' : ''} href="#/api">API</a>
       </nav>
       <div className="account-nav">
-        <a className="login-link" href="#/login">Log in</a>
-        <a className="button button-small" href="#/register">Get started</a>
+        {session?.accessToken && session?.refreshToken ? (
+          <button className="button button-small" type="button" onClick={() => void signOut()}>Log out</button>
+        ) : (
+          <><a className="login-link" href="#/login">Log in</a><a className="button button-small" href="#/register">Get started</a></>
+        )}
       </div>
     </header>
   )

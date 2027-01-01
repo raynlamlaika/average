@@ -9,7 +9,6 @@ export async function loginAccount(payload) {
 }
 
 export async function callApi(path, { method = 'GET', body, token } = {}) {
-  console.log(`Calling API: ${method} ${path}`, body, token);
   const headers = {}
   if (body !== undefined) headers['Content-Type'] = 'application/json'
   if (token) headers.Authorization = `Bearer ${token}`

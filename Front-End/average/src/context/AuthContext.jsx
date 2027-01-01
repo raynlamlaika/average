@@ -39,6 +39,21 @@ export function AuthProvider({ children }) {
 
   const clearSession = useCallback(() => setSession(null), [setSession])
 
+  const signOut = useCallback(async () => {
+    if (session?.accessToken && session?.refreshToken) {
+      try {
+        await callApi('/auth/logout', {
+          method: 'POST',
+          body: { refreshToken: session.refreshToken },
+          token: session.accessToken,
+        })
+      } catch (error) {
+        console.error('Logout request failed:', error)
+      }
+    }
+    clearSession()
+  }, [session, clearSession])
+
   useEffect(() => {
     if (!session?.refreshToken || !session?.accessToken) return undefined
 
@@ -63,6 +78,7 @@ export function AuthProvider({ children }) {
     accessToken: session?.accessToken || '',
     setSession,
     clearSession,
+    signOut,
   }
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

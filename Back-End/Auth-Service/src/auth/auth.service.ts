@@ -18,6 +18,13 @@ const scrypt = promisify(scryptCallback);
 const ACCESS_TOKEN_TTL_SECONDS = 60 * 60;
 const REFRESH_TOKEN_TTL_DAYS = 30;
 
+export type AuthUser = {
+  id: string;
+  email: string | null;
+  displayName: string | null;
+  role: string;
+};
+
 @Injectable()
 export class AuthService {
   constructor(private readonly prisma: PrismaService) {}
@@ -32,7 +39,7 @@ export class AuthService {
     const salt = randomBytes(16).toString('hex');
     const derivedKey = (await scrypt(input.password, salt, 64)) as Buffer;
     const refreshToken = this.createRefreshToken();
-    const user = await this.prisma.$transaction(async (transaction) => {
+    const { user, sessionId } = await this.prisma.$transaction(async (transaction) => {
       const createdUser = await transaction.user.create({
         data: {
           email,
@@ -42,19 +49,19 @@ export class AuthService {
         },
         select: { id: true, email: true, displayName: true, role: true },
       });
-      await transaction.session.create({
+      const session = await transaction.session.create({
         data: {
           userId: createdUser.id,
           refreshTokenHash: this.hashRefreshToken(refreshToken),
           expiresAt: this.refreshExpiry(),
         },
       });
-      return createdUser;
+      return { user: createdUser, sessionId: session.id };
     });
 
     return {
       user,
-      ...this.createAccessToken(user),
+      ...this.createAccessToken(user, sessionId),
       refreshToken,
     };
   }
@@ -84,7 +91,7 @@ export class AuthService {
       displayName: user.displayName,
       role: user.role,
     };
-    await this.prisma.session.create({
+    const session = await this.prisma.session.create({
       data: {
         userId: user.id,
         refreshTokenHash: this.hashRefreshToken(refreshToken),
@@ -94,7 +101,7 @@ export class AuthService {
 
     return {
       user: publicUser,
-      ...this.createAccessToken(publicUser),
+      ...this.createAccessToken(publicUser, session.id),
       refreshToken,
     };
   }
@@ -126,19 +133,69 @@ export class AuthService {
 
     return {
       user: session.user,
-      ...this.createAccessToken(session.user),
+      ...this.createAccessToken(session.user, session.id),
       refreshToken: nextRefreshToken,
     };
   }
 
-  private createAccessToken(user: {
-    id: string;
-    email: string | null;
-    role: string;
-  }) {
+  async authenticateAccessToken(token: string): Promise<AuthUser> {
+    const parts = token.split('.');
+    if (parts.length !== 3) throw new UnauthorizedException('Access token is invalid');
+
+    try {
+      const [encodedHeader, encodedPayload, encodedSignature] = parts;
+      const header = JSON.parse(Buffer.from(encodedHeader, 'base64url').toString('utf8'));
+      const claims = JSON.parse(Buffer.from(encodedPayload, 'base64url').toString('utf8'));
+      if (header.alg !== 'HS256' || typeof claims.sub !== 'string' || typeof claims.sid !== 'string') {
+        throw new UnauthorizedException('Access token is invalid');
+      }
+
+      const expectedSignature = createHmac('sha256', this.jwtSecret())
+        .update(`${encodedHeader}.${encodedPayload}`)
+        .digest();
+      const actualSignature = Buffer.from(encodedSignature, 'base64url');
+      if (actualSignature.length !== expectedSignature.length || !timingSafeEqual(actualSignature, expectedSignature)) {
+        throw new UnauthorizedException('Access token is invalid');
+      }
+      if (typeof claims.exp !== 'number' || claims.exp <= Math.floor(Date.now() / 1000)) {
+        throw new UnauthorizedException('Access token has expired');
+      }
+
+      const session = await this.prisma.session.findFirst({
+        where: {
+          id: claims.sid,
+          userId: claims.sub,
+          revokedAt: null,
+          expiresAt: { gt: new Date() },
+        },
+        include: {
+          user: { select: { id: true, email: true, displayName: true, role: true } },
+        },
+      });
+      if (!session) throw new UnauthorizedException('Session is invalid or expired');
+      return session.user;
+    } catch (error) {
+      if (error instanceof UnauthorizedException) throw error;
+      throw new UnauthorizedException('Access token is invalid');
+    }
+  }
+
+  async logout(userId: string, refreshToken: string): Promise<void> {
+    await this.prisma.session.updateMany({
+      where: {
+        userId,
+        refreshTokenHash: this.hashRefreshToken(refreshToken),
+        revokedAt: null,
+      },
+      data: { revokedAt: new Date() },
+    });
+  }
+
+  private createAccessToken(user: AuthUser, sessionId: string) {
     const now = Math.floor(Date.now() / 1000);
     const payload = this.base64Url(JSON.stringify({
       sub: user.id,
+      sid: sessionId,
       email: user.email,
       role: user.role,
       iat: now,

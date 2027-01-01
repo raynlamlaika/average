@@ -5,7 +5,7 @@ import apiPresets from '../data/apiPresets'
 import { callApi } from '../services/api'
 
 function ApiPage() {
-  const { accessToken } = useAuth()
+  const { accessToken, session } = useAuth()
   const [presetName, setPresetName] = useState('health')
   const [method, setMethod] = useState(apiPresets.health.method)
   const [path, setPath] = useState(apiPresets.health.path)
@@ -22,7 +22,9 @@ function ApiPage() {
     setPresetName(name)
     setMethod(preset.method)
     setPath(preset.path)
-    setBody(preset.body)
+    setBody(name === 'logout' && session?.refreshToken
+      ? JSON.stringify({ refreshToken: session.refreshToken }, null, 2)
+      : preset.body)
   }
 
   async function handleSubmit(event) {

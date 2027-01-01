@@ -4,13 +4,11 @@ import { registerAccount } from '../services/api'
 import { useAuth } from '../context/AuthContext'
 
 function RegisterPage() {
-  const [notice, setNotice] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const { setSession } = useAuth()
 
   async function handleSubmit(event) {
     event.preventDefault()
-    setNotice('')
     setSubmitting(true)
     const form = new FormData(event.currentTarget)
     try {
@@ -20,9 +18,8 @@ function RegisterPage() {
         password: String(form.get('password')),
       })
       setSession(result)
-      setNotice(`Account created. Signed in as ${result.user.displayName}.`)
     } catch (error) {
-      setNotice(error.message)
+      console.error('Registration failed:', error)
     } finally {
       setSubmitting(false)
     }
@@ -40,7 +37,6 @@ function RegisterPage() {
           <label>Password<input type="password" name="password" placeholder="At least 8 characters" autoComplete="new-password" minLength={8} required /></label>
           <button className="button form-submit" type="submit" disabled={submitting}>{submitting ? 'Creating account…' : 'Create account'} <span aria-hidden="true">→</span></button>
         </form>
-        {notice && <p className="form-notice" role="status">{notice}</p>}
         <p className="form-footer">Already registered? <a href="#/login">Log in</a></p>
       </div>
     </section>

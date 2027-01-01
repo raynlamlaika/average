@@ -49,14 +49,19 @@ services:
     build:
       context: ./Front-End/average
       dockerfile: Dockerfile
-      args:
-        VITE_API_URL: ${VITE_API_URL:-http://localhost:8001}
+      target: development
     restart: unless-stopped
+    environment:
+      VITE_API_URL: ${VITE_API_URL:-http://localhost:8001}
     depends_on:
       auth-service:
         condition: service_healthy
     ports:
-      - "5173:80"
+      - "5173:5173"
+    volumes:
+      - ./Front-End/average:/app
+      - average-frontend-node-modules:/app/node_modules
 
 volumes:
   average-postgres-data:
+  average-frontend-node-modules:

@@ -4,13 +4,11 @@ import { loginAccount } from '../services/api'
 import { useAuth } from '../context/AuthContext'
 
 function LoginPage() {
-  const [notice, setNotice] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const { setSession } = useAuth()
 
   async function handleSubmit(event) {
     event.preventDefault()
-    setNotice('')
     setSubmitting(true)
     const form = new FormData(event.currentTarget)
     try {
@@ -19,9 +17,8 @@ function LoginPage() {
         password: String(form.get('password')),
       })
       setSession(session)
-      setNotice(`Welcome back, ${session.user.displayName}.`)
     } catch (error) {
-      setNotice(error.message)
+      console.error('Login failed:', error)
     } finally {
       setSubmitting(false)
     }
@@ -38,7 +35,6 @@ function LoginPage() {
           <label>Password<input type="password" name="password" placeholder="Your password" autoComplete="current-password" required /></label>
           <button className="button form-submit" type="submit" disabled={submitting}>{submitting ? 'Logging in…' : 'Log in'} <span aria-hidden="true">→</span></button>
         </form>
-        {notice && <p className="form-notice" role="status">{notice}</p>}
         <p className="form-footer">New to Average? <a href="#/register">Create an account</a></p>
       </div>
     </section>

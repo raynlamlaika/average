@@ -6,6 +6,7 @@ import DashboardPage from './pages/DashboardPage'
 import HomePage from './pages/HomePage'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
+import { useAuth } from './context/AuthContext'
 
 const routes = {
   '/': HomePage,
@@ -22,13 +23,22 @@ function getCurrentPage() {
 
 function App() {
   const [page, setPage] = useState(getCurrentPage)
-  const Page = routes[page]
+  const { session } = useAuth()
+  const hasSession = Boolean(session?.accessToken && session?.refreshToken)
+  const requiresSession = page === '/dashboard' || page === '/api'
+  const Page = requiresSession && !hasSession ? LoginPage : routes[page]
 
   useEffect(() => {
     const updatePage = () => setPage(getCurrentPage())
     window.addEventListener('hashchange', updatePage)
     return () => window.removeEventListener('hashchange', updatePage)
   }, [])
+
+  useEffect(() => {
+    if (!requiresSession || hasSession) return
+    window.location.hash = '#/login'
+    setPage('/login')
+  }, [requiresSession, hasSession])
 
   return (
     <div className="app-shell">

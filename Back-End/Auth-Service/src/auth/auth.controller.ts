@@ -1,14 +1,17 @@
-import { Body, Controller, Get, Post } from '@nestjs/common';
+import { Body, Controller, Get, Post, Req, UseGuards } from '@nestjs/common';
 import { Public } from '@nestjs/authentication';
 import {
     loginSchema,
+    logoutSchema,
     refreshTokenSchema,
     registerSchema,
     type RefreshTokenInput,
     type LoginInput,
+    type LogoutInput,
     type RegisterInput,
 } from '../validation/schemas';
 import { AuthService } from './auth.service';
+import { AccessTokenGuard, type AuthenticatedRequest } from './access-token.guard';
 @Controller('auth')
 export class AuthController {
     constructor(private readonly authService: AuthService) {}
@@ -45,12 +48,19 @@ export class AuthController {
     }
 
     @Get('profile')
-    profile(): string {
-        return 'Profile endpoint';
+    @Public()
+    @UseGuards(AccessTokenGuard)
+    profile(@Req() request: AuthenticatedRequest) {
+        return request.user;
     }
 
     @Post('logout')
-    logout(): string {
-        return 'Logout endpoint';
+    @Public()
+    @UseGuards(AccessTokenGuard)
+    logout(
+        @Req() request: AuthenticatedRequest,
+        @Body({ schema: logoutSchema }) input: LogoutInput,
+    ) {
+        return this.authService.logout(request.user!.id, input.refreshToken);
     }
 }

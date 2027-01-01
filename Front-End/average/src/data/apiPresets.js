@@ -19,7 +19,7 @@ const apiPresets = {
     body: '{\n  "email": "sam@example.com"\n}',
   },
   profile: { label: 'Profile', method: 'GET', path: '/auth/profile', body: '' },
-  logout: { label: 'Logout', method: 'POST', path: '/auth/logout', body: '{}' },
+  logout: { label: 'Logout', method: 'POST', path: '/auth/logout', body: '' },
 }
 
 export default apiPresets
