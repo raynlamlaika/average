@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import Eyebrow from '../components/Eyebrow'
 import { useAuth } from '../context/AuthContext'
+import { Button } from '../components/ui/button'
 import apiPresets from '../data/apiPresets'
 import { callApi } from '../services/api'
 
@@ -67,7 +68,7 @@ function ApiPage() {
         </div>
         <label>JSON body<textarea value={body} onChange={(event) => setBody(event.target.value)} rows="7" placeholder="Optional JSON request body" spellCheck="false" /></label>
         <label>Bearer token<input value={token} onChange={(event) => setToken(event.target.value)} placeholder="Optional; registration token is filled automatically" /></label>
-        <button className="button" type="submit" disabled={isLoading}>{isLoading ? 'Calling…' : 'Send request'} <span aria-hidden="true">→</span></button>
+        <Button type="submit" disabled={isLoading}>{isLoading ? 'Calling…' : 'Send request'} <span aria-hidden="true">→</span></Button>
         <div className={`api-response${isError ? ' api-response-error' : ''}`} aria-live="polite">
           <strong>Response</strong><pre>{result || 'Responses will appear here.'}</pre>
         </div>
